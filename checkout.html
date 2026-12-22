@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="berry">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Checkout – PeakSMP Store</title>
+  <meta name="description" content="Complete your PeakSMP rank or crate key order via UPI QR. Fast 24-hour delivery or full refund on Discord.">
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="kick">// Fast UPI Checkout</div>
+  <h1 class="pt">COMPLETE <span>ORDER.</span></h1>
+  <p class="sub">Scan the QR below, pay the exact amount via any UPI app, and submit your details for delivery within 24 hours.</p>
+
+  <div class="co-layout">
+    <div class="glass co-qr-card" id="co-qr-side">
+      <div class="qr-frame">
+        <div class="qr-ribbon">🎄 SCAN &amp; PAY · UPI</div>
+        <div class="qr-img-box">
+          <img src="images/qr.jpg" alt="PeakSMP UPI QR Code" loading="eager">
+        </div>
+        <div class="qr-upi-row">
+          <span class="mono" id="upi-id">9548052873@fam</span>
+          <button class="btn c" type="button" style="padding:5px 10px;font-size:11.5px" onclick="cp(this,'9548052873@fam')">Copy UPI</button>
+        </div>
+        <a class="btn p qr-pay-btn" id="upi-deeplink" href="#">Pay via UPI App ↗</a>
+      </div>
+      <p class="co-hint">After paying, fill the form and submit. Your request goes straight to our PeakSMP Discord staff channel.</p>
+      <div class="co-warn" role="note"><svg class="co-warn-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="co-warn-txt">If your rank isn't delivered, your payment will be refunded after 24 hours.</span></div>
+    </div>
+
+    <div class="glass co-form-card">
+      <div id="co-form-wrap">
+        <form class="fm" id="buy-form" style="padding:0">
+          <input class="hp" type="text" id="bf-hp" tabindex="-1" autocomplete="off">
+
+          <label>Selected Rank / Crate Key *
+            <select id="bf-item" required></select>
+          </label>
+
+          <div class="row">
+            <label>Minecraft Username (IGN) *
+              <input type="text" id="bf-mc" required maxlength="24" placeholder="e.g. huzaifaaxis">
+            </label>
+            <label>Discord Username *
+              <input type="text" id="bf-dc" required maxlength="40" placeholder="e.g. huzaifa">
+            </label>
+          </div>
+
+          <div class="row">
+            <label>Approx Payment Time *
+              <input type="text" id="bf-time" required maxlength="32" placeholder="e.g. 8:30 PM today">
+            </label>
+            <label>Payer Name (Optional)
+              <input type="text" id="bf-payer" maxlength="50" placeholder="Kis naam se payment aayi?">
+            </label>
+          </div>
+
+          <label>Payment Screenshots (Optional — up to 3)
+            <div class="ss-grid">
+              <label class="ss-slot">
+                <input type="file" id="bf-ss1" accept="image/*">
+                <span class="ss-lbl">+ Shot 1</span>
+                <img class="ss-prev" alt="Screenshot 1">
+                <button class="ss-rm" type="button" aria-label="Remove screenshot 1">×</button>
+              </label>
+              <label class="ss-slot">
+                <input type="file" id="bf-ss2" accept="image/*">
+                <span class="ss-lbl">+ Shot 2</span>
+                <img class="ss-prev" alt="Screenshot 2">
+                <button class="ss-rm" type="button" aria-label="Remove screenshot 2">×</button>
+              </label>
+              <label class="ss-slot">
+                <input type="file" id="bf-ss3" accept="image/*">
+                <span class="ss-lbl">+ Shot 3</span>
+                <img class="ss-prev" alt="Screenshot 3">
+                <button class="ss-rm" type="button" aria-label="Remove screenshot 3">×</button>
+              </label>
+            </div>
+          </label>
+
+          <label>Extra Notes / Description (Optional)
+            <textarea id="bf-note" maxlength="300" placeholder="Any extra detail for our staff..."></textarea>
+          </label>
+
+          <details class="policy-box">
+            <summary>▸ Read Terms, Refund &amp; Privacy Policy</summary>
+            <div class="policy-text">
+              <p><b>Terms &amp; Delivery:</b> Once you submit after payment, your request is received directly in our PeakSMP Discord staff channel. Staff will review it and immediately mention the owner. Your rank or crate key will be delivered within <b>24 hours</b> after payment verification.</p>
+              <p><b>Refund Policy:</b> If we are unable to deliver your purchased item within 24 hours after verification, your payment will be refunded automatically and we will contact you on Discord with the refund screenshot.</p>
+              <p><b>Privacy Policy:</b> We only collect the details you enter (Minecraft username, Discord username, selected item, payment time, optional payer name, screenshots and notes) plus your IP address automatically to verify orders and prevent fake or spam submissions. We never sell or share your information with third parties.</p>
+            </div>
+          </details>
+
+          <div class="co-warn" role="note"><svg class="co-warn-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="co-warn-txt">If your rank isn't delivered, your payment will be refunded after 24 hours.</span></div>
+
+          <label class="chk">
+            <input type="checkbox" id="bf-acc" required>
+            <span>I have completed the UPI payment and accept the <b>Terms &amp; Conditions</b> and <b>Privacy Policy</b> (24-hour delivery or full refund with screenshot on Discord).</span>
+          </label>
+
+          <div class="err" id="bf-err"></div>
+          <button class="btn p" id="bf-sub" type="submit" style="width:100%">Submit Payment Request ✓</button>
+        </form>
+      </div>
+
+      <div class="ok" id="buy-ok" style="display:none">
+        <div style="font-size:52px;margin-bottom:8px">🎉</div>
+        <h2 style="font-size:26px;margin-bottom:8px">Order Request Sent!</h2>
+        <p style="color:var(--mut);font-size:14.5px;max-width:400px;margin:0 auto 20px">Our Discord staff has received your payment request and will mention the owner right away. Your item will be delivered within <b>24 hours</b> (or refunded with screenshot on Discord).</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+          <a class="btn p" data-discord>Open Discord ↗</a>
+          <a class="btn c" href="store.html">Back to Store</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <a class="btn back" href="store.html">← Back to Store</a>
+</main>
+<footer></footer>
+<script src="app.js"></script>
+<script>
+const UPI_ID = "9548052873@fam";
+const ORDER_WEBHOOK = "https://discord.com/api/webhooks/1584148909918519376/rqC3kw5c8rsA7waklEZasNb8sSfdMZ41e0vb8B9BDIx57xj-f-rxGhOBqLivQwUD6qql";
+const ALL_ITEMS = [
+  { name: "FrostBorn Rank", inr: 749 },
+  { name: "SnowFlake Rank", inr: 599 },
+  { name: "Glacier Rank", inr: 349 },
+  { name: "Blizzard Rank", inr: 299 },
+  { name: "Aurora Rank", inr: 149 },
+  { name: "PEAK KEY", inr: 50 },
+  { name: "Legendary Key", inr: 40 },
+  { name: "Spawner Key", inr: 35 },
+  { name: "Mythic Key", inr: 30 },
+  { name: "EPIC KEY", inr: 20 }
+];
+
+const sel = $('bf-item');
+sel.innerHTML = ALL_ITEMS.map(it => `<option value="${it.name}|${it.inr}">${it.name} — ₹${it.inr}</option>`).join('');
+
+const params = new URLSearchParams(location.search);
+const wanted = params.get('item') || (function(){ try { return sessionStorage.getItem('pk_buy_item'); } catch(e){ return ''; } })() || '';
+if (wanted) {
+  const match = Array.from(sel.options).find(o => o.value.toLowerCase().startsWith(wanted.toLowerCase() + '|'));
+  if (match) sel.value = match.value;
+}
+
+function syncUpiLink(){
+  const [name, amt] = sel.value.split('|');
+  const url = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=PeakSMP&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent(name)}`;
+  const a = $('upi-deeplink');
+  if (a) {
+    a.href = url;
+    a.textContent = amt ? `Pay ₹${amt} via UPI App ↗` : 'Pay via UPI App ↗';
+  }
+  const isKey = /key/i.test(name || '');
+  const warnMsg = isKey
+    ? "If your crate keys aren't delivered, your payment will be refunded after 24 hours."
+    : "If your rank isn't delivered, your payment will be refunded after 24 hours.";
+  document.querySelectorAll('.co-warn-txt').forEach(el => { el.textContent = warnMsg; });
+}
+sel.onchange = syncUpiLink;
+syncUpiLink();
+fixLinks();
+
+// Screenshot preview slots (max 3, optional, max 7 MB each)
+const ssSlots = Array.from(document.querySelectorAll('.ss-slot'));
+ssSlots.forEach(slot => {
+  const inp = slot.querySelector('input[type="file"]');
+  const img = slot.querySelector('.ss-prev');
+  const rm = slot.querySelector('.ss-rm');
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) { slot.classList.remove('has'); img.removeAttribute('src'); return; }
+    if (f.size > 7 * 1024 * 1024) {
+      $('bf-err').textContent = 'Each screenshot must be under 7 MB.';
+      inp.value = '';
+      slot.classList.remove('has');
+      return;
+    }
+    $('bf-err').textContent = '';
+    const r = new FileReader();
+    r.onload = () => { img.src = r.result; slot.classList.add('has'); };
+    r.readAsDataURL(f);
+  };
+  rm.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    inp.value = '';
+    img.removeAttribute('src');
+    slot.classList.remove('has');
+  };
+});
+
+let cachedIp = 'Unavailable';
+fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>{ if(d&&d.ip) cachedIp=d.ip; }).catch(()=>{});
+
+$('buy-form').onsubmit = async e => {
+  e.preventDefault();
+  if ($('bf-hp').value) return;
+  const err = $('bf-err');
+  err.textContent = '';
+  const mc = $('bf-mc').value.trim();
+  const dc = $('bf-dc').value.trim();
+  const tm = $('bf-time').value.trim();
+  if (!mc || !dc || !tm) { err.textContent = 'Please fill Minecraft username, Discord username, and payment time.'; return; }
+  if (!$('bf-acc').checked) { err.textContent = 'Please accept the Terms & Conditions and Privacy Policy.'; return; }
+
+  const [itemName, amt] = sel.value.split('|');
+  const payer = $('bf-payer').value.trim() || 'Not provided';
+  const note = $('bf-note').value.trim() || 'None';
+  const files = ['bf-ss1', 'bf-ss2', 'bf-ss3']
+    .map(id => $(id).files && $(id).files[0])
+    .filter(Boolean);
+
+  const btn = $('bf-sub');
+  btn.disabled = true;
+  btn.textContent = files.length ? 'Uploading & sending...' : 'Sending order...';
+
+  const payload = {
+    username: 'PeakSMP Store',
+    embeds: [{
+      title: '🛒 New UPI Payment Request',
+      color: 13114942,
+      fields: [
+        { name: 'Item', value: `${itemName} (₹${amt})`, inline: true },
+        { name: 'Minecraft IGN', value: mc, inline: true },
+        { name: 'Discord', value: dc, inline: true },
+        { name: 'Payment Time', value: tm, inline: true },
+        { name: 'Payer Name', value: payer, inline: true },
+        { name: 'IP Address', value: cachedIp, inline: true },
+        { name: 'Screenshots', value: files.length ? `${files.length} attached below` : 'None attached', inline: true },
+        { name: 'Notes', value: note, inline: false }
+      ],
+      footer: { text: 'PeakSMP UPI Checkout • Deliver within 24h or refund with screenshot' },
+      timestamp: new Date().toISOString()
+    }]
+  };
+
+  try {
+    let res;
+    if (files.length) {
+      const fd = new FormData();
+      fd.append('payload_json', JSON.stringify(payload));
+      files.forEach((f, i) => fd.append(`files[${i}]`, f, f.name || `payment_${i+1}.jpg`));
+      res = await fetch(ORDER_WEBHOOK, { method: 'POST', body: fd });
+    } else {
+      res = await fetch(ORDER_WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    $('co-form-wrap').style.display = 'none';
+    $('buy-ok').style.display = '';
+    $('buy-form').reset();
+    ssSlots.forEach(s => s.classList.remove('has'));
+    try { sessionStorage.removeItem('pk_buy_item'); } catch(e){}
+    showToast('✓ Order sent to Discord!');
+  } catch (ex) {
+    err.textContent = 'Could not send order right now. Please open a ticket on Discord with your payment screenshot.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Submit Payment Request ✓';
+  }
+};
+</script>
+</body>
+</html>
