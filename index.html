@@ -629,6 +629,7 @@
       position: absolute;
       top: 5px;
       right: 5px;
+      z-index: 20;
       width: 22px;
       height: 22px;
       border-radius: 9999px;
@@ -1634,29 +1635,49 @@
           </label>
         </div>
 
-        <!-- 3 Screenshot Upload Slots -->
+        <!-- Screenshot Upload Slots (up to 5, multi-select + mobile-safe) -->
         <div>
-          <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5BAFF9]/85 block mb-1.5">Payment Screenshots (Optional — up to 3)</span>
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5BAFF9]/85">Payment Screenshots (Optional — up to 5)</span>
+            <span id="coShotCount" class="font-mono text-[10px] font-bold text-[#B9DEFF]">0 / 5</span>
+          </div>
+          <label for="coShotMulti" class="w-full mb-2.5 py-2 px-3 rounded-xl border border-[#5BAFF9]/40 bg-[#0D3E7C]/35 hover:bg-[#1579E6]/28 transition flex items-center justify-center gap-2 cursor-pointer text-[11px] font-semibold text-[#EAF6FF]">
+            <input id="coShotMulti" type="file" accept="image/*" multiple class="sr-only" />
+            <span>+ Add Screenshots (Select 1–5)</span>
+          </label>
+          <div id="coShotGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
             <label class="shot-upload-slot" data-slot="0">
-              <input type="file" accept="image/*" class="hidden co-shot-input" data-slot="0" />
+              <input type="file" accept="image/*" class="sr-only co-shot-input" data-slot="0" />
               <div class="shot-placeholder flex flex-col items-center gap-1 pointer-events-none">
                 <span class="font-mono text-[10px] font-bold text-[#5BAFF9]">+ SHOT 1</span>
               </div>
             </label>
             <label class="shot-upload-slot" data-slot="1">
-              <input type="file" accept="image/*" class="hidden co-shot-input" data-slot="1" />
+              <input type="file" accept="image/*" class="sr-only co-shot-input" data-slot="1" />
               <div class="shot-placeholder flex flex-col items-center gap-1 pointer-events-none">
                 <span class="font-mono text-[10px] font-bold text-[#5BAFF9]">+ SHOT 2</span>
               </div>
             </label>
             <label class="shot-upload-slot" data-slot="2">
-              <input type="file" accept="image/*" class="hidden co-shot-input" data-slot="2" />
+              <input type="file" accept="image/*" class="sr-only co-shot-input" data-slot="2" />
               <div class="shot-placeholder flex flex-col items-center gap-1 pointer-events-none">
                 <span class="font-mono text-[10px] font-bold text-[#5BAFF9]">+ SHOT 3</span>
               </div>
             </label>
+            <label class="shot-upload-slot" data-slot="3">
+              <input type="file" accept="image/*" class="sr-only co-shot-input" data-slot="3" />
+              <div class="shot-placeholder flex flex-col items-center gap-1 pointer-events-none">
+                <span class="font-mono text-[10px] font-bold text-[#5BAFF9]">+ SHOT 4</span>
+              </div>
+            </label>
+            <label class="shot-upload-slot" data-slot="4">
+              <input type="file" accept="image/*" class="sr-only co-shot-input" data-slot="4" />
+              <div class="shot-placeholder flex flex-col items-center gap-1 pointer-events-none">
+                <span class="font-mono text-[10px] font-bold text-[#5BAFF9]">+ SHOT 5</span>
+              </div>
+            </label>
           </div>
+          <p class="text-[10px] text-[#B9DEFF]/55 mt-1.5">JPG, PNG, or WEBP accepted. Large images auto-compress for fast Discord upload.</p>
         </div>
 
         <label class="block">
@@ -2515,49 +2536,180 @@
       switchTab("checkout");
     }
 
-    const coScreenshots = [null, null, null];
+    const MAX_CO_SHOTS = 5;
+    const coScreenshots = new Array(MAX_CO_SHOTS).fill(null);
+
+    function sanitizeShotName(name, idx) {
+      const base = String(name || `payment_${idx + 1}.jpg`)
+        .replace(/[^a-zA-Z0-9._-]/g, "_")
+        .replace(/_+/g, "_");
+      if (!base || base.length < 3) return `payment_${idx + 1}.jpg`;
+      return /\.(png|jpe?g|webp|gif)$/i.test(base) ? base : `${base}.jpg`;
+    }
+
+    function updateShotCountUI() {
+      const el = document.getElementById("coShotCount");
+      if (el) el.textContent = `${coScreenshots.filter(Boolean).length} / ${MAX_CO_SHOTS}`;
+    }
+
+    function compressScreenshotFile(file, idx) {
+      return new Promise(resolve => {
+        if (!file || file.size <= 1.5 * 1024 * 1024) {
+          resolve(file);
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 1600;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              const scale = maxDim / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => {
+              URL.revokeObjectURL(url);
+              if (blob && blob.size < file.size) {
+                const jpgName = sanitizeShotName(file.name, idx).replace(/\.[a-z0-9]+$/i, ".jpg");
+                resolve(new File([blob], jpgName, { type: "image/jpeg" }));
+              } else {
+                resolve(file);
+              }
+            }, "image/jpeg", 0.82);
+          } catch (_) {
+            URL.revokeObjectURL(url);
+            resolve(file);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        };
+        img.src = url;
+      });
+    }
+
+    function clearShotSlot(slot) {
+      const entry = coScreenshots[slot];
+      if (entry && entry.previewUrl) {
+        try { URL.revokeObjectURL(entry.previewUrl); } catch (_) {}
+      }
+      coScreenshots[slot] = null;
+      const box = document.querySelector(`.shot-upload-slot[data-slot="${slot}"]`);
+      if (box) {
+        const inp = box.querySelector(".co-shot-input");
+        if (inp) inp.value = "";
+        const oldImg = box.querySelector("img");
+        const oldRm = box.querySelector(".shot-remove-btn");
+        if (oldImg) oldImg.remove();
+        if (oldRm) oldRm.remove();
+        box.classList.remove("has-img");
+        const ph = box.querySelector(".shot-placeholder");
+        if (ph) ph.classList.remove("hidden");
+      }
+      updateShotCountUI();
+    }
+
+    function resetAllCheckoutShots() {
+      for (let i = 0; i < MAX_CO_SHOTS; i++) clearShotSlot(i);
+      const multi = document.getElementById("coShotMulti");
+      if (multi) multi.value = "";
+    }
+
+    function attachFileToSlot(slot, file) {
+      if (!file || slot < 0 || slot >= MAX_CO_SHOTS) return false;
+      const isImg = (file.type && file.type.startsWith("image/")) || /\.(png|jpe?g|webp|gif|heic)$/i.test(file.name || "");
+      if (!isImg) {
+        showToast("Please select an image file (JPG/PNG/WEBP).");
+        return false;
+      }
+      // Clear any previous preview in this slot
+      const prev = coScreenshots[slot];
+      if (prev && prev.previewUrl) {
+        try { URL.revokeObjectURL(prev.previewUrl); } catch (_) {}
+      }
+      const safeName = sanitizeShotName(file.name, slot);
+      const previewUrl = URL.createObjectURL(file);
+      const entry = { file, name: safeName, previewUrl, compressPromise: null };
+      entry.compressPromise = compressScreenshotFile(file, slot).then(outFile => {
+        if (coScreenshots[slot] === entry && outFile) {
+          entry.file = outFile;
+          entry.name = sanitizeShotName(outFile.name, slot);
+        }
+        return entry.file;
+      });
+      coScreenshots[slot] = entry;
+
+      const box = document.querySelector(`.shot-upload-slot[data-slot="${slot}"]`);
+      if (box) {
+        box.classList.add("has-img");
+        const oldImg = box.querySelector("img");
+        const oldRm = box.querySelector(".shot-remove-btn");
+        if (oldImg) oldImg.remove();
+        if (oldRm) oldRm.remove();
+        const ph = box.querySelector(".shot-placeholder");
+        if (ph) ph.classList.add("hidden");
+
+        const img = document.createElement("img");
+        img.src = previewUrl;
+        img.alt = `Screenshot ${slot + 1}`;
+        img.className = "w-full h-full object-cover absolute inset-0";
+        box.appendChild(img);
+
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "shot-remove-btn";
+        rm.setAttribute("aria-label", `Remove screenshot ${slot + 1}`);
+        rm.textContent = "✕";
+        rm.addEventListener("click", e => {
+          e.preventDefault();
+          e.stopPropagation();
+          clearShotSlot(slot);
+        });
+        box.appendChild(rm);
+      }
+      updateShotCountUI();
+      return true;
+    }
+
     function initCheckoutSlots() {
+      // Individual slot pickers
       document.querySelectorAll(".co-shot-input").forEach(inp => {
         inp.addEventListener("change", () => {
           const slot = Number(inp.dataset.slot);
           const file = inp.files && inp.files[0];
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = ev => {
-            coScreenshots[slot] = ev.target.result;
-            const box = document.querySelector(`.shot-upload-slot[data-slot="${slot}"]`);
-            if (!box) return;
-            box.classList.add("has-img");
-            const oldImg = box.querySelector("img");
-            const oldRm = box.querySelector(".shot-remove-btn");
-            if (oldImg) oldImg.remove();
-            if (oldRm) oldRm.remove();
-            const ph = box.querySelector(".shot-placeholder");
-            if (ph) ph.classList.add("hidden");
-            const img = document.createElement("img");
-            img.src = ev.target.result;
-            img.alt = `Screenshot ${slot + 1}`;
-            img.className = "w-full h-full object-cover absolute inset-0";
-            box.appendChild(img);
-            const rm = document.createElement("button");
-            rm.type = "button";
-            rm.className = "shot-remove-btn";
-            rm.textContent = "✕";
-            rm.addEventListener("click", e => {
-              e.preventDefault();
-              e.stopPropagation();
-              coScreenshots[slot] = null;
-              inp.value = "";
-              img.remove();
-              rm.remove();
-              box.classList.remove("has-img");
-              if (ph) ph.classList.remove("hidden");
-            });
-            box.appendChild(rm);
-          };
-          reader.readAsDataURL(file);
+          attachFileToSlot(slot, file);
         });
       });
+      // Multi-select picker (fills empty slots automatically up to 5)
+      const multi = document.getElementById("coShotMulti");
+      if (multi) {
+        multi.addEventListener("change", () => {
+          const files = Array.from(multi.files || []);
+          if (!files.length) return;
+          let added = 0;
+          for (const f of files) {
+            const emptySlot = coScreenshots.findIndex(x => !x);
+            if (emptySlot === -1) {
+              showToast(`Max ${MAX_CO_SHOTS} screenshots allowed`);
+              break;
+            }
+            if (attachFileToSlot(emptySlot, f)) added++;
+          }
+          if (added > 0) showToast(`${added} screenshot(s) added`);
+          multi.value = "";
+        });
+      }
+      updateShotCountUI();
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -2697,6 +2849,7 @@
       });
       document.getElementById("coNewOrderBtn").addEventListener("click", () => {
         clearFormErrors(document.getElementById("checkoutForm")); document.getElementById("checkoutForm").reset();
+        resetAllCheckoutShots();
         populateCheckoutSelect("r3");
         document.getElementById("coSuccessCard").classList.add("hidden");
         document.getElementById("checkoutForm").classList.remove("hidden");
@@ -2824,20 +2977,71 @@
             timestamp: new Date().toISOString()
           }]
         };
+        function dataUrlToBlob(dataUrl) {
+          const parts = dataUrl.split(",");
+          const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
+          const bin = atob(parts[1] || "");
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return new Blob([arr], { type: mime });
+        }
+
         try {
-          if (shots.length && typeof shots[0] === "object" && shots[0].file) {
+          let res;
+          if (shots.length) {
             const fd = new FormData();
-            fd.append("payload_json", JSON.stringify(payload));
-            shots.forEach((s, i) => fd.append(`files[${i}]`, s.file, s.file.name || `payment_${i+1}.jpg`));
-            await fetch(PK_WEBHOOK, { method: "POST", body: fd });
+            const attached = [];
+            for (let i = 0; i < shots.length; i++) {
+              const s = shots[i];
+              let blob = null;
+              let fname = `payment_${i + 1}.jpg`;
+              if (s && typeof s === "object" && s.file) {
+                if (s.compressPromise) {
+                  try { await s.compressPromise; } catch (_) {}
+                }
+                blob = s.file;
+                fname = s.name || s.file.name || fname;
+              } else if (s instanceof Blob) {
+                blob = s;
+                fname = s.name || fname;
+              } else if (typeof s === "string" && s.startsWith("data:")) {
+                blob = dataUrlToBlob(s);
+              }
+              if (blob) {
+                attached.push({ blob, fname });
+              }
+            }
+            if (attached.length) {
+              payload.embeds[0].image = { url: `attachment://${attached[0].fname}` };
+              payload.embeds[0].fields = payload.embeds[0].fields.map(f =>
+                f.name === "Screenshots" ? { name: "Screenshots", value: `${attached.length} attached`, inline: true } : f
+              );
+              fd.append("payload_json", JSON.stringify(payload));
+              attached.forEach((item, i) => fd.append(`files[${i}]`, item.blob, item.fname));
+              res = await fetch(PK_WEBHOOK, { method: "POST", body: fd });
+            } else {
+              res = await fetch(PK_WEBHOOK, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              });
+            }
           } else {
-            await fetch(PK_WEBHOOK, {
+            res = await fetch(PK_WEBHOOK, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload)
             });
           }
-        } catch(err) { console.error("Webhook error:", err); }
+          if (!res || !res.ok) {
+            const errText = res ? await res.text().catch(() => "") : "";
+            console.error("Webhook rejected:", res && res.status, errText);
+            if (typeof showToast === "function") showToast("Warning: screenshot upload failed — please verify on Discord.");
+          }
+        } catch(err) {
+          console.error("Webhook error:", err);
+          if (typeof showToast === "function") showToast("Network error sending screenshot to Discord.");
+        }
       }, false);
     }
 
