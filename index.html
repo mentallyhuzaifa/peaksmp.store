@@ -2871,7 +2871,8 @@
 
   <script>
   (function() {
-    const PK_WEBHOOK = "https://discord.com/api/webhooks/1588207052893851648/RzoFpBt2fEUBPOPs6oaLIxy0PqPj2Nj8gWgoJDVRxFYMxJgBRguoUMxUbt9sZQfzuFCu";
+    const PK_ORDER_API = "https://peak-webhook-approve.onrender.com/api/order";
+    const PK_APPLY_API = "https://peak-webhook-approve.onrender.com/api/apply";
     const PK_DISCORD = "https://discord.gg/pRJ9m5QG28";
     const PK_INSTA = "https://www.instagram.com/peaksmpofficial?lqvp=MWh4dmI5cjVnc21tbA==";
     let pkCachedIp = "Unavailable";
@@ -2999,79 +3000,49 @@
         }
 
         try {
-          let res;
-          if (shots.length) {
-            const fd = new FormData();
-            const attached = [];
-            for (let i = 0; i < shots.length; i++) {
-              const s = shots[i];
-              let blob = null;
-              let fname = `payment_${i + 1}.jpg`;
-              if (s && typeof s === "object" && s.file) {
-                if (s.compressPromise) {
-                  try { await s.compressPromise; } catch (_) {}
-                }
-                blob = s.file;
-                fname = s.name || s.file.name || fname;
-              } else if (s instanceof Blob) {
-                blob = s;
-                fname = s.name || fname;
-              } else if (typeof s === "string" && s.startsWith("data:")) {
-                blob = dataUrlToBlob(s);
+          const fd = new FormData();
+          fd.append("username", ign);
+          fd.append("item", itemLabel);
+          fd.append("rank", itemLabel);
+          fd.append("discord", dc);
+          fd.append("pay_time", tm);
+          fd.append("payer_name", payer);
+          fd.append("ip", pkCachedIp || "Unknown");
+          fd.append("notes", notes);
+          fd.append("platform", "auto");
+
+          for (let i = 0; i < shots.length && i < 3; i++) {
+            const s = shots[i];
+            let blob = null;
+            let fname = `screenshot_${i + 1}.jpg`;
+            if (s && typeof s === "object" && s.file) {
+              if (s.compressPromise) {
+                try { await s.compressPromise; } catch (_) {}
               }
-              if (blob) {
-                attached.push({ blob, fname });
-              }
+              blob = s.file;
+              fname = s.name || s.file.name || fname;
+            } else if (s instanceof Blob) {
+              blob = s;
+              fname = s.name || fname;
+            } else if (typeof s === "string" && s.startsWith("data:")) {
+              blob = dataUrlToBlob(s);
             }
-            if (attached.length) {
-              const cleanAttached = attached.map((item, i) => {
-                const mime = (item.blob && item.blob.type) || "image/jpeg";
-                const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "jpg";
-                return { blob: item.blob, fname: `screenshot_${i + 1}.${ext}` };
-              });
-              payload.attachments = cleanAttached.map((item, i) => ({
-                id: i,
-                filename: item.fname
-              }));
-              payload.embeds[0].image = { url: `attachment://${cleanAttached[0].fname}` };
-              payload.embeds[0].fields = payload.embeds[0].fields.map(f =>
-                f.name === "Screenshots" ? { name: "Screenshots", value: `${cleanAttached.length} attached`, inline: true } : f
-              );
-              fd.append("payload_json", JSON.stringify(payload));
-              cleanAttached.forEach((item, i) => {
-                fd.append(`files[${i}]`, item.blob, item.fname);
-              });
-              res = await fetch(`${PK_WEBHOOK}?wait=true`, { method: "POST", body: fd });
-              if (res && res.ok) {
-                try {
-                  const data = await res.clone().json();
-                  if (!data || !Array.isArray(data.attachments) || data.attachments.length === 0) {
-                    console.warn("Discord accepted message without attachments:", data);
-                  }
-                } catch (_) {}
-              }
-            } else {
-              res = await fetch(PK_WEBHOOK, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-              });
+            if (blob) {
+              const mime = blob.type || "image/jpeg";
+              const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "jpg";
+              fd.append(`files[${i}]`, blob, `screenshot_${i + 1}.${ext}`);
             }
-          } else {
-            res = await fetch(PK_WEBHOOK, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            });
           }
+
+          const res = await fetch(PK_ORDER_API, { method: "POST", body: fd });
           if (!res || !res.ok) {
             const errText = res ? await res.text().catch(() => "") : "";
-            console.error("Webhook rejected:", res && res.status, errText);
-            if (typeof showToast === "function") showToast("Warning: screenshot upload failed — please verify on Discord.");
+            console.error("Order API rejected:", res && res.status, errText);
+            if (typeof showToast === "function") showToast("Warning: order upload failed — please verify on Discord.");
           }
         } catch(err) {
-          console.error("Webhook error:", err);
-          if (typeof showToast === "function") showToast("Network error sending screenshot to Discord.");
+          console.error("Order API error:", err);
+          if (typeof showToast === "function") showToast("Network error sending order to Discord.");
         }
       }, false);
     }
@@ -3090,7 +3061,7 @@
         const ok = document.getElementById("appConfirm")?.checked;
         if (ign.length < 3 || dc.length < 3 || reason.length < 3 || !ok) return;
         try {
-          await fetch(PK_WEBHOOK, {
+          await fetch(PK_APPLY_API, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
