@@ -2553,11 +2553,21 @@
     }
 
     function compressScreenshotFile(file, idx) {
+      const safeJpgName = `screenshot_${idx + 1}.jpg`;
       return new Promise(resolve => {
-        if (!file || file.size <= 1.5 * 1024 * 1024) {
-          resolve(file);
+        if (!file) {
+          resolve(null);
           return;
         }
+        const fallbackRead = () => {
+          file.arrayBuffer()
+            .then(buf => {
+              const mime = (file.type && /^image\/(jpeg|png|webp|gif)$/i.test(file.type)) ? file.type : "image/jpeg";
+              const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "jpg";
+              resolve(new Blob([buf], { type: mime }), `screenshot_${idx + 1}.${ext}`);
+            })
+            .catch(() => resolve(file));
+        };
         const url = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => {
@@ -2565,6 +2575,11 @@
             const maxDim = 1600;
             let w = img.naturalWidth || img.width;
             let h = img.naturalHeight || img.height;
+            if (!w || !h) {
+              URL.revokeObjectURL(url);
+              fallbackRead();
+              return;
+            }
             if (w > maxDim || h > maxDim) {
               const scale = maxDim / Math.max(w, h);
               w = Math.round(w * scale);
@@ -2574,24 +2589,25 @@
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#111827";
+            ctx.fillRect(0, 0, w, h);
             ctx.drawImage(img, 0, 0, w, h);
             canvas.toBlob(blob => {
               URL.revokeObjectURL(url);
-              if (blob && blob.size < file.size) {
-                const jpgName = sanitizeShotName(file.name, idx).replace(/\.[a-z0-9]+$/i, ".jpg");
-                resolve(new File([blob], jpgName, { type: "image/jpeg" }));
+              if (blob && blob.size > 0) {
+                resolve(new File([blob], safeJpgName, { type: "image/jpeg" }));
               } else {
-                resolve(file);
+                fallbackRead();
               }
-            }, "image/jpeg", 0.82);
+            }, "image/jpeg", 0.85);
           } catch (_) {
             URL.revokeObjectURL(url);
-            resolve(file);
+            fallbackRead();
           }
         };
         img.onerror = () => {
           URL.revokeObjectURL(url);
-          resolve(file);
+          fallbackRead();
         };
         img.src = url;
       });
@@ -3008,13 +3024,32 @@
               }
             }
             if (attached.length) {
-              payload.embeds[0].image = { url: `attachment://${attached[0].fname}` };
+              const cleanAttached = attached.map((item, i) => {
+                const mime = (item.blob && item.blob.type) || "image/jpeg";
+                const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "jpg";
+                return { blob: item.blob, fname: `screenshot_${i + 1}.${ext}` };
+              });
+              payload.attachments = cleanAttached.map((item, i) => ({
+                id: i,
+                filename: item.fname
+              }));
+              payload.embeds[0].image = { url: `attachment://${cleanAttached[0].fname}` };
               payload.embeds[0].fields = payload.embeds[0].fields.map(f =>
-                f.name === "Screenshots" ? { name: "Screenshots", value: `${attached.length} attached`, inline: true } : f
+                f.name === "Screenshots" ? { name: "Screenshots", value: `${cleanAttached.length} attached`, inline: true } : f
               );
               fd.append("payload_json", JSON.stringify(payload));
-              attached.forEach((item, i) => fd.append(`files[${i}]`, item.blob, item.fname));
-              res = await fetch(PK_WEBHOOK, { method: "POST", body: fd });
+              cleanAttached.forEach((item, i) => {
+                fd.append(`files[${i}]`, item.blob, item.fname);
+              });
+              res = await fetch(`${PK_WEBHOOK}?wait=true`, { method: "POST", body: fd });
+              if (res && res.ok) {
+                try {
+                  const data = await res.clone().json();
+                  if (!data || !Array.isArray(data.attachments) || data.attachments.length === 0) {
+                    console.warn("Discord accepted message without attachments:", data);
+                  }
+                } catch (_) {}
+              }
             } else {
               res = await fetch(PK_WEBHOOK, {
                 method: "POST",
