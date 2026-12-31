@@ -1504,7 +1504,7 @@
           </label>
           <label class="block">
             <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5BAFF9]/85 block mb-1.5">Age *</span>
-            <input id="appAge" type="number" min="13" max="99" required placeholder="e.g. 16" class="field-input" />
+            <input id="appAge" type="text" placeholder="e.g. 16 (optional)" class="field-input" />
           </label>
         </div>
 
@@ -1521,7 +1521,7 @@
 
         <label class="block">
           <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5BAFF9]/85 block mb-1.5">Availability *</span>
-          <input id="appAvailability" type="text" required placeholder="e.g. 3 hours daily, evenings" class="field-input" />
+          <input id="appAvailability" type="text" placeholder="e.g. 3 or 3 hours daily (optional)" class="field-input" />
         </label>
 
         <label class="block">
@@ -1627,7 +1627,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label class="block">
             <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5BAFF9]/85 block mb-1.5">Approx Payment Time *</span>
-            <input id="coPayTime" type="text" required placeholder="e.g. 8:30 PM today" class="field-input" />
+            <input id="coPayTime" type="text" placeholder="e.g. 8:30 PM today (optional)" class="field-input" />
           </label>
           <label class="block">
             <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5BAFF9]/85 block mb-1.5">Payer Name (Optional)</span>
@@ -2781,12 +2781,9 @@
         const fail = (el, text) => { setFieldError(el, text); if (!firstBad) firstBad = el; };
 
         if (!roleEl.value) fail(roleEl, "Please choose a role to apply for.");
-        const ageNum = Number(ageEl.value);
-        if (!ageEl.value || ageNum < 13 || ageNum > 99) fail(ageEl, "Enter a valid age between 13 and 99.");
-        if (discEl.value.trim().length < 2) fail(discEl, "Enter your Discord username so staff can contact you.");
+        if (discEl.value.trim().length < 3) fail(discEl, "Enter your Discord username (at least 3 characters).");
         if (ignEl.value.trim().length < 3) fail(ignEl, "Enter your Minecraft in-game name (at least 3 characters).");
-        if (availEl.value.trim().length < 3) fail(availEl, "Tell us when you are usually active (e.g. 3 hours daily).");
-        if (reasonEl.value.trim().length < 10) fail(reasonEl, "Write at least a short sentence explaining why you want this role.");
+        if (reasonEl.value.trim().length < 3) fail(reasonEl, "Write at least 3 characters explaining why you want this role.");
         if (!confirmEl.checked) fail(confirmEl, "Please confirm that your details are accurate before submitting.");
 
         if (firstBad) {
@@ -2827,9 +2824,8 @@
         let firstBad = null;
         const fail = (el, text) => { setFieldError(el, text); if (!firstBad) firstBad = el; };
 
-        if (ignEl.value.trim().length < 3) fail(ignEl, "Enter the Minecraft username where perks should be delivered.");
-        if (discEl.value.trim().length < 2) fail(discEl, "Enter your Discord username for order updates.");
-        if (timeEl.value.trim().length < 3) fail(timeEl, "Enter approx payment time (e.g. 8:30 PM today).");
+        if (ignEl.value.trim().length < 3) fail(ignEl, "Enter your Minecraft username (at least 3 characters).");
+        if (discEl.value.trim().length < 3) fail(discEl, "Enter your Discord username (at least 3 characters).");
         if (!confirmEl.checked) fail(confirmEl, "Confirm you completed the UPI payment and accept the policy.");
 
         if (firstBad) {
@@ -2947,11 +2943,11 @@
         const btn = coForm.querySelector('button[type="submit"]');
         const ign = (document.getElementById("coIgn")?.value || "").trim();
         const dc = (document.getElementById("coDiscord")?.value || "").trim();
-        const tm = (document.getElementById("coPayTime")?.value || "").trim();
+        const tm = (document.getElementById("coPayTime")?.value || "").trim() || "Not provided";
         const payer = (document.getElementById("coPayerName")?.value || "").trim() || "Not provided";
         const notes = (document.getElementById("coNotes")?.value || "").trim() || "None";
         const ok = document.getElementById("coConfirm")?.checked;
-        if (ign.length < 3 || dc.length < 2 || tm.length < 3 || !ok) return;
+        if (ign.length < 3 || dc.length < 3 || !ok) return;
 
         const selEl = document.getElementById("coItemSelect");
         const itemLabel = selEl?.options[selEl.selectedIndex]?.text || "Store Item";
@@ -3051,13 +3047,13 @@
       apForm.addEventListener("submit", async function() {
         const ign = (document.getElementById("appIgn")?.value || "").trim();
         const dc = (document.getElementById("appDiscord")?.value || "").trim();
-        const age = (document.getElementById("appAge")?.value || "").trim();
+        const age = (document.getElementById("appAge")?.value || "").trim() || "Not provided";
         const role = (document.getElementById("appRole")?.value || "").trim();
-        const avail = (document.getElementById("appAvailability")?.value || "").trim();
+        const avail = (document.getElementById("appAvailability")?.value || "").trim() || "Not provided";
         const exp = (document.getElementById("appExperience")?.value || "").trim() || "None";
         const reason = (document.getElementById("appReason")?.value || "").trim();
         const ok = document.getElementById("appConfirm")?.checked;
-        if (!ign || !dc || !age || reason.length < 10 || !ok) return;
+        if (ign.length < 3 || dc.length < 3 || reason.length < 3 || !ok) return;
         try {
           await fetch(PK_WEBHOOK, {
             method: "POST",
