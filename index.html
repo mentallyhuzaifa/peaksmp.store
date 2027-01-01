@@ -2969,7 +2969,7 @@
         const selEl = document.getElementById("coItemSelect");
         const itemLabel = selEl?.options[selEl.selectedIndex]?.text || "Store Item";
         const shots = (typeof coScreenshots !== "undefined" && Array.isArray(coScreenshots))
-          ? coScreenshots.filter(Boolean)
+          ? coScreenshots.filter(Boolean).map(s => (s && typeof s === "object") ? Object.assign({}, s) : s)
           : [];
         const payload = {
           username: "PeakSMP Store",
@@ -3044,7 +3044,7 @@
           console.error("Order API error:", err);
           if (typeof showToast === "function") showToast("Network error sending order to Discord.");
         }
-      }, false);
+      }, true);
     }
 
     // Override staff apply submit to send REAL submission to PeakSMP Discord webhook!
@@ -3084,7 +3084,7 @@
             })
           });
         } catch(err) { console.error("Apply webhook error:", err); }
-      }, false);
+      }, true);
     }
   })();
   </script>
